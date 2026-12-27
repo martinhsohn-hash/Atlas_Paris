@@ -379,7 +379,12 @@ const BB={};for(const a of U){const b=$('a'+a.i).getBBox();BB[a.i]=[b.x,b.y,b.x+
 function zoom(k,x,y){const w=Math.min(fitW,Math.max(mnw(),VB[2]*k)),r=w/VB[2],h=VB[3]*r;x??=VB[0]+VB[2]/2;y??=VB[1]+VB[3]/2;if(w==fitW)return fit();VB=[x-(x-VB[0])*r,y-(y-VB[1])*r,w,h];setV()}
 const cen=(a,w)=>{const h=w*VB[3]/VB[2];VB=[a.x-w/2,a.y-h/2,w,h];setV()};
 $('zi').onclick=()=>{const a=irOn()&&selQ||by[sel];if(aim&&(a.Q1||A.includes(a)))cen(a,Math.max(mnw(),VB[2]*.55));else zoom(.55)};$('zo').onclick=()=>zoom(1/.55);$('zr').onclick=fit;$('zl').onclick=()=>{RL=rlOn()?'0':'1';over()};
-$('map').addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=$('map').getBoundingClientRect();zoom(e.deltaY>0?1.25:.8,VB[0]+(e.clientX-r.left)/r.width*VB[2],VB[1]+(e.clientY-r.top)/r.height*VB[3])},{passive:false});
+// 휠 확대·축소. 다 줄인 상태에서 더 내리거나, 페이지를 넘기던 중이면 페이지 스크롤로 둔다
+let wz=0,wx=0,wy=0,wq=0,wt=-1e4,wp=-1e4;addEventListener('wheel',e=>{if(!$('map').contains(e.target))wp=e.timeStamp},{passive:true});
+$('map').addEventListener('wheel',e=>{const pin=e.ctrlKey||e.metaKey,t=e.timeStamp,d=e.deltaY*(e.deltaMode==1?33:e.deltaMode==2?400:1);if(!d)return;
+ if(!pin&&t-wt>350&&(t-wp<350||d>0&&VB[2]>=fitW*.999)){wp=t;return}
+ e.preventDefault();wt=t;if(dr)return;wz+=Math.max(-240,Math.min(240,d))*(pin&&Math.abs(d)<50?.01:.0022);wx=e.clientX;wy=e.clientY;
+ if(!wq)wq=requestAnimationFrame(()=>{wq=0;const k=Math.exp(Math.max(-1,Math.min(1,wz))),r=$('map').getBoundingClientRect();wz=0;if(k>1&&VB[2]>=fitW*.999||k<1&&VB[2]<=mnw()*1.001)return;zoom(k,VB[0]+(wx-r.left)/r.width*VB[2],VB[1]+(wy-r.top)/r.height*VB[3])})},{passive:false});
 const pts=new Map();let pd=0,dr=null;$('map').addEventListener('pointerdown',e=>{moved=false;if(e.pointerType=='touch'){pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){dr=null;pd=0;return}}if(VB[2]<fitW*.98||mob&&paris())dr=[e.clientX,e.clientY,VB[0],VB[1]]});
 addEventListener('pointermove',e=>{if(pts.has(e.pointerId)){pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const [p,q]=[...pts.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]),r=$('map').getBoundingClientRect();if(pd)zoom(pd/d,VB[0]+((p[0]+q[0])/2-r.left)/r.width*VB[2],VB[1]+((p[1]+q[1])/2-r.top)/r.height*VB[3]);pd=d;moved=true;aim=false;return}}if(!dr)return;const u=VB[2]/box()[0],x=e.clientX-dr[0],y=e.clientY-dr[1];if(!moved&&Math.hypot(x,y)<5)return;moved=true;aim=false;VB[0]=dr[2]-x*u;VB[1]=dr[3]-y*u;$('map').setAttribute('viewBox',VB.join(' '));cdraw()});
 $('map').addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
